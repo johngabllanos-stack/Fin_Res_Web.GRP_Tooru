@@ -118,13 +118,24 @@ nav a.active{box-shadow:0 3px 0 var(--ember)}           /* orange underline on t
 /* ============ 5. MENU ============ */
 .filters{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips.meals{padding-left:40px;border-left:2px solid var(--line)}      /* the line that separates meal buttons from category buttons */
-@media (max-width:700px){.chips.meals{padding-left:0;border-left:0}}
 .chips button{font:600 15px Figtree,sans-serif;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer;transition:background .15s,color .15s}
 .chips button:hover{border-color:var(--ember)}
 .chips button[aria-pressed="true"]{background:var(--sea);color:var(--on-sea);border-color:var(--sea)}
 .search{font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:10px 18px;width:100%;max-width:340px;margin:8px 0 18px}
 .search::placeholder{color:var(--muted);opacity:1}
+.catcol{display:flex;flex-direction:column;gap:10px}
+.finder{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.finder .search{margin:0;flex:1;min-width:200px;max-width:340px}
+.mealsel{font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:10px 16px}   /* the "All day" dropdown */
+/* Sub-tabs: plain text with an underline, so they look light and part of the button above */
+.subs{gap:4px 20px}
+.subs:not([hidden]){animation:pop .3s ease both}
+.subs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:4px 0;font-size:15px;color:var(--muted)}
+.subs button:hover{color:var(--ink);border-color:var(--line)}
+.subs button[aria-pressed="true"]{background:none;color:var(--ink);border-bottom-color:var(--ember)}
+.catcol{min-width:0;max-width:100%}
+/* On phones the buttons stay on ONE line that you swipe sideways, instead of wrapping into many rows */
+@media (max-width:700px){.catcol .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.catcol .chips button{flex:none;white-space:nowrap}}
 .count{color:var(--muted);margin:0 0 14px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;animation:pop .4s ease both;transition:transform .2s,box-shadow .2s}
@@ -247,10 +258,12 @@ dialog img{width:100%;max-height:72vh;object-fit:contain;display:block}
       <p class="eyebrow">What we grill</p><h2>Menu</h2>
       <p class="sub">Pick a category or a meal, then tap Add to start your order.</p>
     </div>
-    <input class="search" type="search" id="q" placeholder="Search dishes" aria-label="Search dishes">
+    <div class="finder">
+      <input class="search" type="search" id="q" placeholder="Search dishes" aria-label="Search dishes">
+      <select class="mealsel" id="mealSel" aria-label="Show dishes for"></select>
+    </div>
     <div class="filters">
-      <div class="chips" id="cats" role="group" aria-label="Menu categories"></div>
-      <div class="chips meals" id="meals" role="group" aria-label="Meal of the day"></div>
+      <div class="catcol"><div class="chips" id="cats" role="group" aria-label="Menu categories"></div><div class="chips subs" id="subs" role="group" aria-label="More choices" hidden></div></div>
     </div>
     <p class="count" id="count" aria-live="polite"></p>
     <div class="grid" id="dishes"></div>
@@ -365,7 +378,8 @@ const CONFIG = {
     { src: "https://i0.wp.com/www.marketmanila.com/wp-content/uploads/2008/11/1121.jpg?w=800&ssl=1", label: "Bay2x Grill gallery" }
   ],
   // Dish photos by dish name. They also feed the sliding strip near the top.
-  // "" means no photo yet (an emoji shows instead). Use a direct image link: right-click the picture, "Copy image address".
+  // EASIEST WAY: save the photo as images/dish-name.jpg (example: images/pork-bbq.jpg) and it is used automatically. No code needed.
+  // A link here is the backup if there is no saved file. "" means no link. If a dish has neither, an emoji shows instead.
   dishPhotos: {
     "Kinilaw nga Tanigue": "https://assets.delish.ph/wp-content/uploads/2026/05/Studio-Session-488-640x640.webp",
     "Lumpiang Shanghai": "https://themayakitchen.com/wp-content/uploads/2019/10/LUMPIANG-SHANGHAI-150x150.jpg",
@@ -396,12 +410,49 @@ const CONFIG = {
     "Turon": "https://media-cldnry.s-nbcnews.com/image/upload/t_fit-1000w,f_avif,q_auto:best/newscms/2021_43/1794082/leah-cohen-turon-kb-main-211026.jpg",
     "Mango Shake": "https://www.lasabbq.com/cdn/shop/products/bfb850ed8d11e3e6368820254c109816.jpg?v=1660639151",
     "Calamansi Juice": "https://www.kawalingpinoy.com/wp-content/uploads/2013/05/calamansi-juice-730x973.jpg",
-    "Buko Juice": "https://www.angsarap.net/wp-content/uploads/2011/12/buko-juice.jpg"
+    "Buko Juice": "https://www.angsarap.net/wp-content/uploads/2011/12/buko-juice.jpg",
+    "Lumpiang Ubod": "https://www.contis.ph/cdn/shop/products/l-LumpiangUbod.jpg?v=1689558474&width=1000",
+    "Ukoy": "https://mypinoyrecipes.com/wp-content/uploads/2025/08/ukoy-filipino-shrimp-and-vegetable-fritters-2025-08-14-200423.webp",
+    "Humba": "https://d1rl40o93nnuyl.cloudfront.net/posts/2065/f7bc781781063248-1.jpeg",
+    "Chicken Inasal": "https://media.assettype.com/sunstar%2F2025-09-22%2Fsusiyod4%2F19L-BAMBI.png?ar=40%3A21&auto=format%2Ccompress&enlarge=true&mode=crop&ogImage=true&overlay=false&overlay_position=bottom&overlay_width=100&w=1200",
+    "Grilled Hotdog": "https://img-preview-va.myshopline.com/image/store/1755780843585/41e59b901440465d8d2de068c9dd41b5.jpg?h=500&w=750",
+    "Grilled Hipon": "https://food.fnr.sndimg.com/content/dam/images/food/fullset/2024/07/29/Inihaw_Na_Hipon_H_f.jpg.rend.hgtvcom.616.462.suffix/1722282960089.webp",
+    "Grilled Tahong": "https://sottostahongfarm.com/images/recipe-grilled.webp",
+    "Grilled Lapu-Lapu": "https://scontent.fceb9-1.fna.fbcdn.net/v/t39.30808-6/547298427_4052972508353151_6589155129202014793_n.jpg?stp=dst-jpg_tt6&cstp=mx1046x2048&ctp=s1046x2048&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=aa7b47&_nc_eui2=AeHaUeYkpI6wnCpw0TVT_zG4kyyd2OTvKl-TLJ3Y5O8qX4oHYMykecobywHB4QvJUsEStVmxsEr2mxGKfZYaoKk5&_nc_ohc=vgQW6QSs9NoQ7kNvwEK4yL7&_nc_oc=AdpwDxOSW0_O_Vf1wgbgvUok7A5mG8pk3LwvzLyQj3MvyDt0ZEmAvIzMKGLCfkrbSUg&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=fIhKd3zpafKai2f5IqRhvg&_nc_ss=7b3a8&oh=00_AQU2gghnjqGQqNyWUTm8afTzajgTuvmDBZEdXagJjrZbTA&oe=6B21F554",
+    "Sinigang na Baboy": "https://japan-polaris.jp/cdn/post-attachments/ryugaku-blog/philippines-food/05.jpg",
+    "Tinolang Manok": "https://www.foxyfolksy.com/wp-content/uploads/2015/08/tinola-2.jpg",
+    "Bulalo": "https://www.kainfoodco.com/cdn/shop/files/20_Best_Seller_Dishes_Bundle_2.png?v=1765765933",
+    "Sinigang na Hipon": "https://snapcalorie-webflow-website.s3.us-east-2.amazonaws.com/media/food_pics_v2/medium/shrimp_sinigang.jpg",
+    "Plain Rice": "https://delivery.vikings.ph/cdn/shop/products/plainrice_1024x1024.jpg?v=1599486027",
+    "Garlic Rice": "https://images.deliveryhero.io/image/fd-ph/Products/90322039.jpg?width=%25s",
+    "Java Rice": "https://www.foxyfolksy.com/wp-content/uploads/2022/04/java-rice-1200t.jpg",
+    "Bam-i": "https://kusinanimariacatering.com/cdn/shop/products/CebuPancitBam-i2_1024x1024.jpg?v=1614931318",
+    "Pancit Canton": "https://www.kawalingpinoy.com/wp-content/uploads/2014/12/pancit-canton-6.jpg",
+    "Pork Sisig": "https://images.deliveryhero.io/image/fd-ph/products/6123214.jpg?width=%25s",
+    "Tokwa't Baboy": "https://media.pickaroo.com/media/thumb/variant_photos/2023/9/20/ZARabGSxjDZzk8UQVWq5nK_watermark_400.jpg",
+    "Chicharon Bulaklak": "https://amiablefoods.com/wp-content/uploads/chicharon-bulaklak-hero-768x1024.jpg",
+    "Banana Cue": "https://miro.medium.com/v2/resize%3Afit%3A1200/1%2A2v5hkq9t6g3f69MkRjGEyg.jpeg",
+    "Buko Pandan": "https://images.sbs.com.au/dims4/default/6528bbe/2147483647/strip/true/crop/6000x3375%2B0%2B313/resize/1280x720%21/quality/90/?url=http%3A%2F%2Fsbs-au-brightspot.s3.amazonaws.com%2Fdrupal%2Ffood%2Fpublic%2Fbuko_pandan.jpg",
+    "Biko": "https://sweetsimplevegan.com/wp-content/uploads/2023/09/Biko_Filipino_Sticky_Rice_Cake_sweetsimplevegan_7.jpg",
+    "Sago't Gulaman": "https://i0.wp.com/www.pinoyrecipe.net/wp-content/uploads/2019/04/Buko-Pandan-Sago-at-Gulaman-Recipe.jpg?ssl=1&w=600",
+    "Iced Tea": "https://hips.hearstapps.com/hmg-prod/images/pitcher-of-ice-tea-with-lemon-slices-and-mint-royalty-free-image-1745528054.pjpeg?crop=0.704xw%3A1.00xh%3B0.255xw%2C0&resize=1200%3A%2A",
+    "Dalandan Juice": "https://lakandiwa.com/4bp/-spWYn1rzIwQ/UvqYrRWaeQI/AAAAAAAAIL8/n5HkPtzCtqw/s1600/IMG_2715.JPG",
+    "Soft Drinks": "https://bxtra-storage.s3.us-west-001.backblazeb2.com/prod/store/images/thumbs/000/0008864_cokespriteroyal-mismo_460.png",
+    "Barako Coffee": "https://images.squarespace-cdn.com/content/v1/64905b55d2da1763d70b05d0/1698670291004-HS1BCQTG7333QHMGV3C2/kapeng%2Bbarako%2B2.PNG",
+    "Iced Coffee": "https://images.deliveryhero.io/image/fd-ph/LH/srqq-listing.jpg",
+    "Hot Tea": "https://images.rawpixel.com/image_social_square/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAxL3B4MTQ0OTQwMy1pbWFnZS1qb2IxNTIzXzEuanBn.jpg",
+    "San Miguel Pale Pilsen": "https://delivery.vikings.ph/cdn/shop/products/1_1_c1b04944-a44c-4a76-83b4-5c15ceed1181.jpg?v=1599915903",
+    "Red Horse": "https://primomart.ph/cdn/shop/files/4801032211046_7f88ae88-4b62-4fd3-91b6-4dfdc4520b53_700x700.jpg?v=1754893359",
+    "Tanduay Rum": "https://liquorgeeks.com/cdn/shop/files/TanduayDarkRum.jpg?v=1726563286&width=1920",
+    "Emperador Brandy": "https://ever.ph/cdn/shop/files/100000079046-Emperador-Brandy-Light-350ml-200912.jpg?v=1614298755&width=1100",
+    "Red Wine": "https://omd-files.ams3.digitaloceanspaces.com/uploads/Ingredient%20Nutritional%20Data/343.jpg",
+    "White Wine": "https://static.kuma.tridge.com/2026-07-04/images/product_thumbnails/sauvignon-blanc-white-wine.jpg",
+    "Sparkling Wine": "https://mmedia.eataly.net/media/catalog/product/1/1/119081_image_cantina_valtidone_metodo_classico_perlage_075l_7c89.jpg"
   },
   // Which dishes show under each meal button. "all" means every dish.
   meals: {
-    Breakfast: ["Chorizo de Cebu", "Grilled Bangus", "Grilled Pork Chop", "Lechon Kawali", "Puso (Hanging Rice)", "Turon", "Mango Shake", "Calamansi Juice", "Buko Juice"],
-    Lunch: ["Kinilaw nga Tanigue", "Lumpiang Shanghai", "Crispy Calamares", "Pork BBQ", "Grilled Liempo", "Chicken Paa", "Chicken Pakpak", "Tuna Panga", "Grilled Pusit", "Sinugbang Isda", "Grilled Bangus", "Grilled Scallops", "Puso (Hanging Rice)", "Grilled Pork Chop", "Lechon Kawali", "Halo-halo", "Leche Flan", "Turon", "Mango Shake", "Calamansi Juice", "Buko Juice"],
+    Breakfast: ["Chorizo de Cebu", "Grilled Bangus", "Grilled Pork Chop", "Lechon Kawali", "Puso (Hanging Rice)", "Turon", "Mango Shake", "Calamansi Juice", "Buko Juice", "Plain Rice", "Garlic Rice", "Java Rice", "Banana Cue", "Biko", "Iced Tea", "Dalandan Juice", "Barako Coffee", "Iced Coffee", "Hot Tea"],
+    Lunch: ["Kinilaw nga Tanigue", "Lumpiang Shanghai", "Crispy Calamares", "Pork BBQ", "Grilled Liempo", "Chicken Paa", "Chicken Pakpak", "Tuna Panga", "Grilled Pusit", "Sinugbang Isda", "Grilled Bangus", "Grilled Scallops", "Puso (Hanging Rice)", "Grilled Pork Chop", "Lechon Kawali", "Halo-halo", "Leche Flan", "Turon", "Mango Shake", "Calamansi Juice", "Buko Juice", "Lumpiang Ubod", "Ukoy", "Humba", "Chicken Inasal", "Grilled Hipon", "Grilled Tahong", "Grilled Lapu-Lapu", "Sinigang na Baboy", "Tinolang Manok", "Bulalo", "Sinigang na Hipon", "Plain Rice", "Garlic Rice", "Java Rice", "Bam-i", "Pancit Canton", "Pork Sisig", "Tokwa't Baboy", "Banana Cue", "Buko Pandan", "Biko", "Sago't Gulaman", "Iced Tea", "Dalandan Juice", "Soft Drinks", "Barako Coffee", "Iced Coffee", "Hot Tea"],
     Dinner: "all"
   },
   // ===== TEAM PHOTOS: how to add a profile picture =====
@@ -416,50 +467,95 @@ const CONFIG = {
   // The photo is cropped into a circle automatically.
   developers: [
     { name: "John Gabriel A. Llanos", role: "Lead Web Developer", school: "University of Cebu - Main", contact: "+63 960 858 6322",
-      photo: "john.jpeg" },
+      photo: "john.jpeg" },   // <-- John's photo (file: john.jpeg, saved in the same folder as this file)
     { name: "Owen P. Roble", role: "Web Designer", school: "University of Cebu - Main", contact: "+63 945 880 7130",
-      photo: "owen.jpeg" },
+      photo: "owen.jpeg" },   // <-- Owen's photo (file: owen.jpeg, saved in the same folder as this file)
     { name: "Michael Anrie D. Flores", role: "Web Developer", school: "University of Cebu - Main", contact: "N/A",
-      photo: "michael.jpeg" }
+      photo: "michael.jpeg" }    // <-- Michael's photo (file: michael.jpeg, saved in the same folder as this file)
   ]
 };
 
 /* Menu data. Each line is: [category, name, description, price]. Use null for "Price TBA". */
-const ITEMS=[
- ["Appetizers","Kinilaw nga Tanigue","Fresh tanigue cured in coconut vinegar, ginger and chili.",280],
- ["Appetizers","Lumpiang Shanghai","Crispy pork rolls with sweet chili dip.",180],
- ["Appetizers","Crispy Calamares","Golden fried squid rings with spiced vinegar.",250],
- ["Main Courses","Pork BBQ","Marinated pork pieces skewered and grilled over charcoal, usually served with a sweet and savory barbecue sauce.",40],
- ["Main Courses","Grilled Liempo","Pork belly grilled over charcoal until tender and flavorful, with a smoky taste and crispy edges.",300],
- ["Main Courses","Chorizo de Cebu","A famous Cebuano sausage made from seasoned pork, known for its sweet, garlicky, and savory flavor.",55],
- ["Main Courses","Chicken Isaw","Chicken intestines cleaned, seasoned, skewered, and grilled over charcoal, commonly dipped in vinegar sauce.",25],
- ["Main Courses","Isaw Baboy","Pork intestines prepared and grilled on bamboo sticks, known for their chewy texture and smoky flavor.",30],
- ["Main Courses","Atay","Seasoned chicken or pork liver grilled on skewers, offering a rich and savory taste.",30],
- ["Main Courses","Adidas","Chicken feet marinated and grilled over charcoal, known for their chewy texture and flavorful skin.",35],
- ["Main Courses","Betamax","Coagulated chicken or pork blood cut into cubes, skewered and grilled over charcoal.",25],
- ["Main Courses","Tenga ng Baboy","Pork ears grilled over charcoal, known for their crunchy and chewy texture.",45],
- ["Main Courses","Maskara","Grilled pig face prepared with seasonings, offering a combination of crispy skin and tender meat.",50],
- ["Main Courses","Balun-balunan","Chicken gizzard seasoned and grilled on skewers, known for its firm and chewy texture.",30],
- ["Main Courses","Chicken Paa","Marinated chicken legs grilled over charcoal until cooked, juicy, and slightly charred.",160],
- ["Main Courses","Chicken Pakpak","Chicken wings coated in barbecue marinade and grilled until smoky and flavorful.",160],
- ["Main Courses","Tuna Panga","Tuna jaw grilled over charcoal, known for its rich flavor and tender meat.",300],
- ["Main Courses","Grilled Pusit","Fresh squid seasoned and grilled over charcoal, often served with a soy sauce and calamansi dip.",280],
- ["Main Courses","Sinugbang Isda","Fresh fish seasoned and grilled over charcoal, a traditional Cebuano dish.",320],
- ["Main Courses","Grilled Bangus","Milkfish grilled with seasonings, sometimes stuffed with tomatoes and onions.",250],
- ["Main Courses","Grilled Scallops","Fresh scallops grilled with garlic, butter, and sometimes cheese.",320],
- ["Main Courses","Puso (Hanging Rice)","Rice wrapped in woven coconut leaves and boiled, traditionally served alongside Cebuano barbecue.",20],
- ["Main Courses","Grilled Pork Chop","A seasoned pork chop grilled over charcoal until juicy and lightly charred.",240],
- ["Main Courses","Lechon Kawali","Crispy pork belly with liver sauce.",240],
- ["Desserts","Halo-halo","Shaved ice, sweet beans, fruits, leche flan and ube.",130],
- ["Desserts","Leche Flan","Creamy caramel custard.",100],
- ["Desserts","Turon","Banana and langka in a crisp caramelized wrapper.",80],
- ["Drinks","Mango Shake","Fresh Cebu mangoes, blended thick.",120],
- ["Drinks","Calamansi Juice","Cold and sharp, lightly sweet.",70],
- ["Drinks","Buko Juice","Fresh young coconut water.",90]
+const ITEMS=[   // [category, name, description, price] plus a 5th value: the sub-group (for categories listed in SUBCATS)
+ ["Appetizers","Kinilaw nga Tanigue","Fresh tanigue cured in coconut vinegar, ginger and chili.",320,"Starters"],
+ ["Appetizers","Lumpiang Shanghai","Crispy pork rolls with sweet chili dip.",190,"Starters"],
+ ["Appetizers","Crispy Calamares","Golden fried squid rings with spiced vinegar.",280,"Starters"],
+ ["Appetizers","Lumpiang Ubod","Fresh palm-heart rolls in a soft wrapper with sweet garlic sauce.",180,"Starters"],
+ ["Appetizers","Ukoy","Crispy shrimp and vegetable fritters with spiced vinegar.",150,"Starters"],
+ ["Appetizers","Pork Sisig","Chopped grilled pork with onion, chili and calamansi on a sizzling plate.",280,"Sharing Plates"],
+ ["Appetizers","Tokwa't Baboy","Fried tofu and boiled pork in a soy-vinegar dip.",210,"Sharing Plates"],
+ ["Appetizers","Chicharon Bulaklak","Crispy deep-fried pork ruffle fat with spiced vinegar.",260,"Sharing Plates"],
+ ["Barbecue","Pork BBQ","Marinated pork pieces skewered and grilled over charcoal, usually served with a sweet and savory barbecue sauce.",45,"Skewers"],
+ ["Barbecue","Chorizo de Cebu","A famous Cebuano sausage made from seasoned pork, known for its sweet, garlicky, and savory flavor.",65,"Skewers"],
+ ["Barbecue","Chicken Isaw","Chicken intestines cleaned, seasoned, skewered, and grilled over charcoal, commonly dipped in vinegar sauce.",30,"Skewers"],
+ ["Barbecue","Isaw Baboy","Pork intestines prepared and grilled on bamboo sticks, known for their chewy texture and smoky flavor.",35,"Skewers"],
+ ["Barbecue","Atay","Seasoned chicken or pork liver grilled on skewers, offering a rich and savory taste.",35,"Skewers"],
+ ["Barbecue","Adidas","Chicken feet marinated and grilled over charcoal, known for their chewy texture and flavorful skin.",40,"Skewers"],
+ ["Barbecue","Betamax","Coagulated chicken or pork blood cut into cubes, skewered and grilled over charcoal.",30,"Skewers"],
+ ["Barbecue","Balun-balunan","Chicken gizzard seasoned and grilled on skewers, known for its firm and chewy texture.",35,"Skewers"],
+ ["Barbecue","Grilled Hotdog","Hotdog on a stick grilled over charcoal until lightly charred.",40,"Skewers"],
+ ["Barbecue","Grilled Liempo","Pork belly grilled over charcoal until tender and flavorful, with a smoky taste and crispy edges.",360,"Pork"],
+ ["Barbecue","Tenga ng Baboy","Pork ears grilled over charcoal, known for their crunchy and chewy texture.",55,"Pork"],
+ ["Barbecue","Maskara","Grilled pig face prepared with seasonings, offering a combination of crispy skin and tender meat.",65,"Pork"],
+ ["Barbecue","Grilled Pork Chop","A seasoned pork chop grilled over charcoal until juicy and lightly charred.",280,"Pork"],
+ ["Barbecue","Lechon Kawali","Crispy pork belly with liver sauce.",280,"Pork"],
+ ["Barbecue","Humba","Cebuano braised pork belly in soy, vinegar and brown sugar, soft and sweet-savory.",290,"Pork"],
+ ["Barbecue","Chicken Paa","Marinated chicken legs grilled over charcoal until cooked, juicy, and slightly charred.",190,"Chicken"],
+ ["Barbecue","Chicken Pakpak","Chicken wings coated in barbecue marinade and grilled until smoky and flavorful.",190,"Chicken"],
+ ["Barbecue","Chicken Inasal","Chicken marinated in calamansi, lemongrass and annatto oil, grilled over charcoal.",220,"Chicken"],
+ ["Seafood","Tuna Panga","Tuna jaw grilled over charcoal, known for its rich flavor and tender meat.",380],
+ ["Seafood","Grilled Pusit","Fresh squid seasoned and grilled over charcoal, often served with a soy sauce and calamansi dip.",350],
+ ["Seafood","Sinugbang Isda","Fresh fish seasoned and grilled over charcoal, a traditional Cebuano dish.",350],
+ ["Seafood","Grilled Bangus","Milkfish grilled with seasonings, sometimes stuffed with tomatoes and onions.",300],
+ ["Seafood","Grilled Scallops","Fresh scallops grilled with garlic, butter, and sometimes cheese.",360],
+ ["Seafood","Grilled Hipon","Prawns grilled in their shells with garlic butter.",420],
+ ["Seafood","Grilled Tahong","Mussels grilled with garlic and a squeeze of calamansi.",220],
+ ["Seafood","Grilled Lapu-Lapu","Whole grouper seasoned and grilled over charcoal.",550],
+ ["Soups & Rice","Sinigang na Baboy","Pork in a sour tamarind broth with vegetables.",300,"Soups"],
+ ["Soups & Rice","Tinolang Manok","Chicken soup with ginger, green papaya and chili leaves.",250,"Soups"],
+ ["Soups & Rice","Bulalo","Beef shank and bone marrow soup, slow-cooked until tender.",450,"Soups"],
+ ["Soups & Rice","Sinigang na Hipon","Prawns in a sour tamarind broth with vegetables.",380,"Soups"],
+ ["Soups & Rice","Puso (Hanging Rice)","Rice wrapped in woven coconut leaves and boiled, traditionally served alongside Cebuano barbecue.",25,"Rice & Noodles"],
+ ["Soups & Rice","Plain Rice","Steamed white rice.",40,"Rice & Noodles"],
+ ["Soups & Rice","Garlic Rice","Fried rice with toasted garlic.",60,"Rice & Noodles"],
+ ["Soups & Rice","Java Rice","Yellow-brown fried rice with a savory seasoning.",60,"Rice & Noodles"],
+ ["Soups & Rice","Bam-i","Cebuano stir-fried noodles with pork, shrimp and vegetables.",220,"Rice & Noodles"],
+ ["Soups & Rice","Pancit Canton","Stir-fried egg noodles with chicken and vegetables.",190,"Rice & Noodles"],
+ ["Desserts","Halo-halo","Shaved ice, sweet beans, fruits, leche flan and ube.",150],
+ ["Desserts","Leche Flan","Creamy caramel custard.",120],
+ ["Desserts","Turon","Banana and langka in a crisp caramelized wrapper.",60],
+ ["Desserts","Banana Cue","Deep-fried banana coated in caramelized brown sugar on a stick.",55],
+ ["Desserts","Buko Pandan","Young coconut, pandan jelly and sweet cream, served cold.",110],
+ ["Desserts","Biko","Sticky rice cake cooked with coconut milk and brown sugar.",85],
+ ["Drinks","Iced Tea","Chilled house iced tea.",70,"Coffee & Tea"],
+ ["Drinks","Barako Coffee","Strong Batangas-style brewed coffee, served hot.",90,"Coffee & Tea"],
+ ["Drinks","Iced Coffee","Chilled coffee with milk and a touch of sugar.",110,"Coffee & Tea"],
+ ["Drinks","Hot Tea","Freshly brewed tea, served hot.",60,"Coffee & Tea"],
+ ["Drinks","Mango Shake","Fresh Cebu mangoes, blended thick.",150,"Juices & Shakes"],
+ ["Drinks","Calamansi Juice","Cold and sharp, lightly sweet.",85,"Juices & Shakes"],
+ ["Drinks","Buko Juice","Fresh young coconut water.",110,"Juices & Shakes"],
+ ["Drinks","Dalandan Juice","Fresh local orange juice, lightly sweet.",95,"Juices & Shakes"],
+ ["Drinks","Sago't Gulaman","Cold sweet drink with tapioca pearls and jelly.",70,"Soft Drinks"],
+ ["Drinks","Soft Drinks","We have Coke, Sprite, Royal and more with different sizes.",60,"Soft Drinks"],
+ ["Drinks","San Miguel Pale Pilsen","Cold local beer, per bottle. Guests 18 and above.",80,"Liquor"],
+ ["Drinks","Red Horse","Strong local beer, per bottle. Guests 18 and above.",90,"Liquor"],
+ ["Drinks","Tanduay Rum","Philippine rum, per shot. Guests 18 and above.",70,"Liquor"],
+ ["Drinks","Emperador Brandy","Philippine brandy, per shot. Guests 18 and above.",80,"Liquor"],
+ ["Drinks","Red Wine","A glass of medium-bodied red wine. Guests 18 and above.",180,"Wine"],
+ ["Drinks","White Wine","A glass of crisp, chilled white wine. Guests 18 and above.",180,"Wine"],
+ ["Drinks","Sparkling Wine","A glass of chilled sparkling wine. Guests 18 and above.",220,"Wine"]
 ];
-const CATS = ["All", "Appetizers", "Main Courses", "Desserts", "Drinks"];
+const CATS = ["All", "Appetizers", "Barbecue", "Seafood", "Soups & Rice", "Desserts", "Drinks"];   // the main buttons, in this order. A new one needs the same name in ITEMS and in ICON below
+// Small text tabs that appear under a main button when it is clicked. Each name must match the 5th value in ITEMS.
+// To give another button sub-tabs, add a line here, for example: "Desserts": ["Cold", "Fried"],
+const SUBCATS = {
+  "Appetizers": ["Starters", "Sharing Plates"],
+  "Barbecue": ["Skewers", "Pork", "Chicken"],
+  "Soups & Rice": ["Soups", "Rice & Noodles"],
+  "Drinks": ["Coffee & Tea", "Juices & Shakes", "Soft Drinks", "Liquor", "Wine"]
+};
 const MEALS = ["All day", "Breakfast", "Lunch", "Dinner"];
-const ICON = { "Appetizers": "🥢", "Main Courses": "🔥", "Desserts": "🍨", "Drinks": "🥤" };   // shown when a dish has no photo
+const ICON = { "Appetizers": "🥢", "Barbecue": "🔥", "Seafood": "🦐", "Soups & Rice": "🍲", "Desserts": "🍨", "Drinks": "🥤" };   // shown when a dish has no photo
 
 /* ---------- Small helpers used everywhere below ---------- */
 const $ = id => document.getElementById(id);                        // shortcut: $("name") finds the element with id="name"
@@ -481,11 +577,21 @@ function toast(msg) {                                               // small pop
   clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
 }
 // Loads a photo into a ".pic" box. The emoji stays if the photo is missing or fails to load.
+// Photo addresses to try for a dish, best first: your saved file in the images folder, then the link in dishPhotos.
+// Example for "Pork BBQ": images/pork-bbq.jpg, images/pork-bbq.png, images/pork-bbq.webp, then its link.
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");   // "Pork BBQ" -> "pork-bbq"
+const photoList = n => ["jpg", "png", "webp"].map(x => "images/" + slug(n) + "." + x).concat(CONFIG.dishPhotos[n] || []);
+const photoBad = new Set();   // names of dishes where every photo address failed (used by the photo check at the bottom)
+// Loads a photo into a ".pic" box. src can be one address or a list: it tries them in order and shows the first one that works.
+// If none works, the emoji stays.
 function showPhoto(box, src, alt, onLoad) {
-  if (!src) return;
+  const list = [].concat(src || []).filter(Boolean);
+  if (!list.length) return;
+  let k = 0;
   const img = new Image(); img.alt = alt; img.referrerPolicy = "no-referrer";
-  img.onload = () => { const f = box.querySelector(".fallback"); if (f) f.remove(); box.appendChild(img); requestAnimationFrame(() => img.classList.add("show")); if (onLoad) onLoad(); };
-  img.src = src;
+  img.onload = () => { photoBad.delete(alt); const f = box.querySelector(".fallback"); if (f) f.remove(); box.appendChild(img); requestAnimationFrame(() => img.classList.add("show")); if (onLoad) onLoad(); };
+  img.onerror = () => { if (++k < list.length) img.src = list[k]; else { photoBad.add(alt); updateCheck(); } };   // failed: try the next address; if none is left, remember this dish
+  img.src = list[0];
 }
 
 /* ---------- Light / dark theme ---------- */
@@ -514,20 +620,20 @@ document.querySelectorAll(".reveal").forEach(e => fadeIn.observe(e));
 /* ---------- Menu ---------- */
 const byName = Object.fromEntries(ITEMS.map(i => [i[1], i]));      // find a dish by its name
 let cart = load("bay2x.cart", {});                                  // the order so far, like { "Pork BBQ": 2 }
-let cat = "All", meal = "All day", query = "";                      // what the visitor picked in the filters
+let cat = "All", sub = "All", meal = "All day", query = "";   // sub = the small button chosen under a category                      // what the visitor picked in the filters
 const ctls = {};                                                    // each dish's Add / + / - controls, so they can be updated later
 const inMeal = name => meal === "All day" || CONFIG.meals[meal] === "all" || CONFIG.meals[meal].includes(name);
 
 function renderMenu() {
-  [["cats", cat], ["meals", meal]].forEach(([id, chosen]) =>        // highlight the chosen buttons
-    $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.textContent === chosen)));
+  [["cats", cat], ["subs", sub]].forEach(([id, chosen]) =>        // highlight the chosen buttons
+    $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v || b.textContent) === chosen)));
   const grid = $("dishes"); grid.innerHTML = "";
-  const list = ITEMS.filter(i => (cat === "All" || i[0] === cat) && inMeal(i[1]) && (i[1] + " " + i[2]).toLowerCase().includes(query));
+  const list = ITEMS.filter(i => (cat === "All" || i[0] === cat) && (sub === "All" || i[4] === sub) && inMeal(i[1]) && (i[1] + " " + i[2]).toLowerCase().includes(query));
   $("count").textContent = list.length ? "Showing " + list.length + " dish" + (list.length > 1 ? "es" : "") : "";
   if (!list.length) { grid.appendChild(el("p", "empty", "No dishes match. Try another word, category or meal.")); return; }
   list.forEach(([c, n, d, p], k) => {
     const card = el("article", "card"); card.style.animationDelay = Math.min(k, 8) * 40 + "ms";   // cards appear one after another
-    const pic = el("div", "pic"); pic.appendChild(el("span", "fallback", ICON[c])); showPhoto(pic, CONFIG.dishPhotos[n], n);
+    const pic = el("div", "pic"); pic.appendChild(el("span", "fallback", ICON[c])); showPhoto(pic, photoList(n), n);
     const head = el("div", "chead"); head.append(el("h3", null, n), el("span", "price", p == null ? "Price TBA" : peso(p)));
     const add = el("button", "btn small", "Add to order"); add.type = "button";
     const step = el("div", "qty"), minus = el("button", null, "−"), num = el("b"), plus = el("button", null, "+");
@@ -541,8 +647,18 @@ function renderMenu() {
     card.append(pic, body); grid.appendChild(card);
   });
 }
-CATS.forEach(c => { const b = el("button", null, c); b.type = "button"; b.onclick = () => { cat = c; renderMenu(); }; $("cats").appendChild(b); });
-MEALS.forEach(m => { const b = el("button", null, m); b.type = "button"; b.onclick = () => { meal = m; renderMenu(); }; $("meals").appendChild(b); });
+CATS.forEach(c => { const b = el("button", null, c); b.type = "button"; b.onclick = () => { cat = c; sub = "All"; showSubs(); renderMenu(); }; $("cats").appendChild(b); });
+function showSubs() {                                               // shows the small buttons under a category, only if that category has sub-groups
+  const box = $("subs"), names = SUBCATS[cat] || [];
+  box.innerHTML = ""; box.hidden = !names.length;
+  ["All"].concat(names).forEach(n => {
+    if (!names.length) return;
+    const b = el("button", null, n === "All" ? "All " + cat.toLowerCase() : n);   // first button example: "All drinks"
+    b.type = "button"; b.dataset.v = n; b.onclick = () => { sub = n; renderMenu(); }; box.appendChild(b);
+  });
+}
+MEALS.forEach(m => $("mealSel").add(new Option(m, m)));            // fills the dropdown: All day, Breakfast, Lunch, Dinner
+$("mealSel").addEventListener("change", e => { meal = e.target.value; renderMenu(); });
 $("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); renderMenu(); });
 
 /* ---------- Order panel ---------- */
@@ -722,14 +838,17 @@ CONFIG.developers.forEach(d => {
 });
 
 /* ---------- Sliding photo strip: waits until each photo loads, then lists them twice so the loop has no gap ---------- */
-Promise.all(Object.keys(CONFIG.dishPhotos).filter(n => CONFIG.dishPhotos[n]).map(n => new Promise(done => {
-  const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = () => done(n); i.onerror = () => done(null); i.src = CONFIG.dishPhotos[n];
+Promise.all(ITEMS.map(i => i[1]).map(n => new Promise(done => {
+  const addr = photoList(n); let k = 0; const i = new Image(); i.referrerPolicy = "no-referrer";
+  i.onload = () => done([n, addr[k]]);                                // found a photo that works
+  i.onerror = () => { if (++k < addr.length) i.src = addr[k]; else done(null); };   // try the next address, or give up on this dish
+  i.src = addr[0];
 }))).then(list => {
-  const ok = list.filter(Boolean);
+  const ok = list.filter(Boolean).slice(0, 24);                       // each item is [dish name, working address]; the strip shows up to 24 photos
   if (ok.length < 3) return;                                        // too few photos: leave the strip hidden
-  for (let copy = 0; copy < 2; copy++) ok.forEach(n => {
+  for (let copy = 0; copy < 2; copy++) ok.forEach(([n, src]) => {
     const fig = el("figure"), img = new Image();
-    img.src = CONFIG.dishPhotos[n]; img.alt = copy ? "" : n; img.referrerPolicy = "no-referrer";
+    img.src = src; img.alt = copy ? "" : n; img.referrerPolicy = "no-referrer";
     if (copy) fig.setAttribute("aria-hidden", "true");
     fig.append(img, el("figcaption", null, n)); $("reelTrack").appendChild(fig);
   });
@@ -738,6 +857,18 @@ Promise.all(Object.keys(CONFIG.dishPhotos).filter(n => CONFIG.dishPhotos[n]).map
 });
 
 /* ---------- Start: draw the menu, the order panel and the reservation list ---------- */
+/* ---------- Photo check: add #photocheck to the end of the website address to see which dishes have no working photo ---------- */
+function updateCheck() {
+  if (location.hash !== "#photocheck") return;
+  let box = $("photoCheck");
+  if (!box) {
+    box = el("div"); box.id = "photoCheck";
+    box.style.cssText = "position:fixed;left:12px;bottom:12px;max-width:min(520px,90vw);max-height:40vh;overflow:auto;z-index:70;background:var(--bg);color:var(--ink);border:2px solid var(--ember);border-radius:12px;padding:12px 16px;font-size:14px";
+    document.body.appendChild(box);
+  }
+  const bad = ITEMS.map(i => i[1]).filter(n => photoBad.has(n));
+  box.textContent = (bad.length ? "No working photo (" + bad.length + "): " + bad.join(", ") : "No broken photos found so far.") + "  Wait about 10 seconds for the check to finish.";
+}
 renderMenu(); renderCart(); renderReservations();
 </script>
 </body>
