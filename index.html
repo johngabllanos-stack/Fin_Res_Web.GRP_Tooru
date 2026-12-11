@@ -9,12 +9,6 @@
 <script>document.documentElement.className = "js";  // tells the CSS that JavaScript works, so the scroll animations can start hidden</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
-<!--
-  HOW THIS FILE IS ORGANIZED (a map so you can find things)
-  1. <style>  ... all the looks (colors, sizes, layout). Colors are at the very top.
-  2. <body>   ... the page itself, in order: header, hero, About, Menu, Gallery, Book, Visit, footer.
-  3. <script> ... what makes it work. The CONFIG box at the top holds the details you will edit most.
--->
 <style>
 /* ============ 1. COLORS AND BASICS ============ */
 /* Variables: change a color here and it changes everywhere. */
@@ -455,15 +449,6 @@ const CONFIG = {
     Lunch: ["Kinilaw nga Tanigue", "Lumpiang Shanghai", "Crispy Calamares", "Pork BBQ", "Grilled Liempo", "Chicken Paa", "Chicken Pakpak", "Tuna Panga", "Grilled Pusit", "Sinugbang Isda", "Grilled Bangus", "Grilled Scallops", "Puso (Hanging Rice)", "Grilled Pork Chop", "Lechon Kawali", "Halo-halo", "Leche Flan", "Turon", "Mango Shake", "Calamansi Juice", "Buko Juice", "Lumpiang Ubod", "Ukoy", "Humba", "Chicken Inasal", "Grilled Hipon", "Grilled Tahong", "Grilled Lapu-Lapu", "Sinigang na Baboy", "Tinolang Manok", "Bulalo", "Sinigang na Hipon", "Plain Rice", "Garlic Rice", "Java Rice", "Bam-i", "Pancit Canton", "Pork Sisig", "Tokwa't Baboy", "Banana Cue", "Buko Pandan", "Biko", "Sago't Gulaman", "Iced Tea", "Dalandan Juice", "Soft Drinks", "Barako Coffee", "Iced Coffee", "Hot Tea"],
     Dinner: "all"
   },
-  // ===== TEAM PHOTOS: how to add a profile picture =====
-  // 1. Save the photo on your laptop. A square photo of the face works best (example: john.jpg).
-  // 2. Upload it to your GitHub project, inside a folder named "images".
-  // 3. Paste its link between the quotes after  photo:  for that person. Two ways:
-  //      Easiest:  "images/john.jpg"   (the photo sits in an "images" folder next to this HTML file, also works on GitHub Pages)
-  //      Or a full link, which must be the RAW link:
-  //      "https://raw.githubusercontent.com/johngabllanos-stack/YOUR-REPO/main/images/john.jpg"
-  //      (a link with /blob/ in it will NOT work as a picture)
-  // 4. Keep photo: "" if there is no photo yet. The card then shows the person's initials.
   // The photo is cropped into a circle automatically.
   developers: [
     { name: "John Gabriel A. Llanos", role: "Lead Web Developer", school: "University of Cebu - Main", contact: "+63 960 858 6322",
